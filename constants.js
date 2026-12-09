@@ -350,12 +350,12 @@ const NET_BASIC_TOPICS = [
     let activeRoadmap = "network-basic";
     let TOPICS = ROADMAP_CONFIG[activeRoadmap].topics;
     const LANG_STORAGE_KEY = "roadmap_lang_v1";
-    let currentLang = localStorage.getItem(LANG_STORAGE_KEY) === "en" ? "en" : "fa";
-    const states = {
-      "network-basic": loadStateForKey(ROADMAP_CONFIG["network-basic"].storageKey, "network-basic"),
-      "linux-basic": loadStateForKey(ROADMAP_CONFIG["linux-basic"].storageKey, "linux-basic")
-    };
-    let state = states[activeRoadmap];
+    let currentLang = "fa";
+    try {
+      if (localStorage.getItem(LANG_STORAGE_KEY) === "en") currentLang = "en";
+    } catch (_) {
+      // Storage may be disabled; the current session can still run in memory.
+    }
     let activeFilter = "all";
 
     const I18N = {

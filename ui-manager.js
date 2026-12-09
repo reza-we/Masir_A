@@ -212,7 +212,8 @@ function renderCards() {
                 <div class="en-actions">
                   <button
                     class="mini-action"
-                    onclick="copyTopic('${topic.enTopic.replace(/'/g, "\\'")}')"
+                    data-topic="${escapeHtml(topic.enTopic)}"
+                    onclick="copyTopic(this.dataset.topic)"
                     title="${escapeHtml(t("copyTitle"))}"
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -386,7 +387,7 @@ function renderCards() {
 
       roadmapGrid.innerHTML = `
         <div class="wheel-stage">
-          <svg class="wheel-svg" viewBox="0 0 420 420" role="img" aria-label="${wheelAria}">
+          <svg class="wheel-svg" viewBox="0 0 420 420" role="${isTimeMode ? 'img' : 'group'}" aria-label="${wheelAria}">
             ${slicesSvg}
           </svg>
           ${centerHtml}
@@ -648,6 +649,15 @@ function renderCards() {
       }
     };
 
+    roadmapGrid.addEventListener("keydown", event => {
+      const slice = event.target.closest('.wheel-slice[role="button"]');
+      if (!slice || (event.key !== "Enter" && event.key !== " ")) return;
+      event.preventDefault();
+      const id = Number(slice.dataset.id);
+      window.selectSlice(id);
+      roadmapGrid.querySelector(`.wheel-slice[data-id="${id}"]`).focus();
+    });
+
     // Filters
     filterBtns.forEach(btn => {
       btn.addEventListener("click", () => {
@@ -689,7 +699,8 @@ function renderCards() {
 
     (function initNetworkCanvas() {
       const canvas = document.getElementById("netCanvas");
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas && canvas.getContext("2d");
+      if (!ctx) return; // The background is optional; navigation must still initialize.
       let w, h, nodes = [];
       let rafId = 0;
       let resizeTimer = 0;

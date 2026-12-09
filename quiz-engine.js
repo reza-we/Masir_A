@@ -121,8 +121,8 @@ function getQuizQuestions(roadmapKey, topicId) {
       if (rawEntry.answers && typeof rawEntry.answers === "object") {
         Object.entries(rawEntry.answers).forEach(([qIdxStr, optVal]) => {
           const qIdx = Number(qIdxStr);
-          const opt = Number(optVal);
-          if (Number.isInteger(qIdx) && qIdx >= 0 && qIdx < maxQ && Number.isInteger(opt) && opt >= 0 && opt <= 3) {
+          const opt = typeof optVal === "string" && /^[0-3]$/.test(optVal) ? Number(optVal) : optVal;
+          if (String(qIdx) === qIdxStr && Number.isInteger(qIdx) && qIdx >= 0 && qIdx < maxQ && Number.isInteger(opt) && opt >= 0 && opt <= 3) {
             normalized.answers[qIdx] = opt;
           }
         });
@@ -144,35 +144,26 @@ function getQuizQuestions(roadmapKey, topicId) {
       return normalized;
     }
 
+    function hasQuizProgress(entry) {
+      return Object.keys(entry.answers).length > 0 || entry.bestScore !== null || entry.attempts > 0 ||
+        entry.currentIndex > 0 || Array.isArray(entry.optionOrders);
+    }
+
     function normalizeQuizzesMap(rawQuizzes, roadmapKey) {
       const result = {};
       if (!rawQuizzes || typeof rawQuizzes !== "object") return result;
       const cfg = ROADMAP_CONFIG[roadmapKey];
       const validIds = cfg ? new Set(cfg.topics.map(item => item.id)) : null;
 
-      if (Array.isArray(rawQuizzes)) {
-        rawQuizzes.forEach(entry => {
-          if (!entry || typeof entry !== "object") return;
-          const id = Number(entry.id);
-          if (!Number.isInteger(id) || (validIds && !validIds.has(id))) return;
-          const qs = getQuizQuestions(roadmapKey, id);
-          if (!qs.length) return;
-          const norm = normalizeQuizEntry(entry, qs.length);
-          if (Object.keys(norm.answers).length > 0 || norm.bestScore !== null || norm.attempts > 0) {
-            result[id] = norm;
-          }
-        });
-      } else {
-        Object.entries(rawQuizzes).forEach(([idStr, entry]) => {
-          const id = Number(idStr);
-          if (!Number.isInteger(id) || (validIds && !validIds.has(id))) return;
-          const qs = getQuizQuestions(roadmapKey, id);
-          if (!qs.length) return;
-          const norm = normalizeQuizEntry(entry, qs.length);
-          if (Object.keys(norm.answers).length > 0 || norm.bestScore !== null || norm.attempts > 0) {
-            result[id] = norm;
-          }
-        });
+      const entries = Array.isArray(rawQuizzes)
+        ? rawQuizzes.filter(entry => entry && typeof entry === "object").map(entry => [entry.id, entry])
+        : Object.entries(rawQuizzes);
+      for (const [key, entry] of entries) {
+        const id = Number(key);
+        if (!validIds || !validIds.has(id)) continue;
+        const qs = getQuizQuestions(roadmapKey, id);
+        const norm = normalizeQuizEntry(entry, qs.length);
+        if (qs.length && hasQuizProgress(norm)) result[id] = norm;
       }
       return result;
     }
@@ -216,21 +207,42 @@ function getQuizQuestions(roadmapKey, topicId) {
       return currentLang === "en" ? String(n) : toPersianDigits(n);
     }
 
+    const STUDY_TIME_MINUTES = {
+      "5m": 5, "15m": 15, "1h": 60, "3h": 180, "6h": 360,
+      "12h": 720, "24h": 1440, "2d": 2880, "4d": 5760, "1w": 10080
+    };
+
+    function isStudyTimeKey(key) {
+      return typeof key === "string" && Object.prototype.hasOwnProperty.call(STUDY_TIME_MINUTES, key);
+    }
+
     function loadStateForKey(storageKey, roadmapKey) {
       try {
         const raw = localStorage.getItem(storageKey);
         if (raw) {
           const parsed = JSON.parse(raw);
+          const ids = new Set(ROADMAP_CONFIG[roadmapKey].topics.map(topic => topic.id));
+          const cleanMap = (map, accept) => Object.fromEntries(Object.entries(
+            map && typeof map === "object" && !Array.isArray(map) ? map : {}
+          ).filter(
+            ([id, value]) => ids.has(Number(id)) && String(Number(id)) === id && accept(value)
+          ));
           return {
-            done: Array.isArray(parsed.done) ? parsed.done : [],
-            notes: parsed.notes && typeof parsed.notes === "object" ? parsed.notes : {},
-            studyTimes: parsed.studyTimes && typeof parsed.studyTimes === "object" ? parsed.studyTimes : {},
-            quizzes: roadmapKey ? normalizeQuizzesMap(parsed.quizzes, roadmapKey) : {}
+            done: Array.isArray(parsed.done) ? [...new Set(parsed.done.filter(id => ids.has(id)))] : [],
+            notes: cleanMap(parsed.notes, note => typeof note === "string"),
+            studyTimes: cleanMap(parsed.studyTimes, isStudyTimeKey),
+            quizzes: normalizeQuizzesMap(parsed.quizzes, roadmapKey)
           };
         }
       } catch (e) {}
       return { done: [], notes: {}, studyTimes: {}, quizzes: {} };
     }
+
+    // Hydrate once, after the loader and all of its dependencies are ready.
+    const states = Object.fromEntries(Object.entries(ROADMAP_CONFIG).map(([key, cfg]) =>
+      [key, loadStateForKey(cfg.storageKey, key)]
+    ));
+    let state = states[activeRoadmap];
 
     function saveState() {
       try {
@@ -286,19 +298,6 @@ function getQuizQuestions(roadmapKey, topicId) {
         linuxBasicBadge.textContent = t("levelBasicBadge")(states["linux-basic"].done.length, LINUX_BASIC_TOPICS.length);
       }
     }
-
-    const STUDY_TIME_MINUTES = {
-      "5m": 5,
-      "15m": 15,
-      "1h": 60,
-      "3h": 180,
-      "6h": 360,
-      "12h": 720,
-      "24h": 1440,
-      "2d": 2880,
-      "4d": 5760,
-      "1w": 10080
-    };
 
     function getStudyMinutes(id) {
       const key = state.studyTimes && state.studyTimes[id];

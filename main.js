@@ -8,7 +8,10 @@ window.navigateTo = function (viewId, updateHash = true) {
       }
       syncThemeAccentRgb();
 
-      if (target === "network-basic" || target === "linux-basic") {
+      const isChecklist = target === "network-basic" || target === "linux-basic";
+      // Only a visible checklist has an unambiguous reset target.
+      resetBtn.disabled = !isChecklist;
+      if (isChecklist) {
         setActiveRoadmap(target);
       }
       const domViewId = target === "linux-basic" ? "view-network-basic" : `view-${target}`;
@@ -61,7 +64,7 @@ window.navigateTo = function (viewId, updateHash = true) {
 
         const timeItems = Object.entries(st.studyTimes || {})
           .map(([idStr, timeKey]) => ({ id: Number(idStr), timeKey }))
-          .filter(({ id, timeKey }) => topicMap.has(id) && STUDY_TIME_MINUTES[timeKey])
+          .filter(({ id, timeKey }) => topicMap.has(id) && isStudyTimeKey(timeKey))
           .sort((a, b) => a.id - b.id)
           .map(({ id, timeKey }) => {
             const topic = topicMap.get(id);
@@ -114,7 +117,7 @@ window.navigateTo = function (viewId, updateHash = true) {
               ...(qStats.entry.optionOrders ? { optionOrders: qStats.entry.optionOrders } : {})
             };
           })
-          .filter(item => item.answeredCount > 0 || item.bestScore !== null || item.attempts > 0);
+          .filter(hasQuizProgress);
 
         const completedQuizItems = quizItems.filter(item => item.totalQuestions > 0 && item.answeredCount === item.totalQuestions);
         const totalMinutes = timeItems.reduce((acc, item) => acc + item.minutes, 0);
@@ -174,19 +177,35 @@ window.navigateTo = function (viewId, updateHash = true) {
       if (!data || typeof data !== "object") {
         throw new Error("Invalid backup object");
       }
-      const hasKnownSection = Boolean(
-        data.completedTasks || data.studyTimes || data.notes || data.quizzes || data.settings
-      );
-      if (!hasKnownSection) {
-        throw new Error("No recognized backup sections");
+      // Validate section shapes before changing either roadmap. Missing sections
+      // in older/partial backups are not a request to erase existing data.
+      const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
+      let recognized = false;
+      if ("settings" in data) {
+        if (!isRecord(data.settings) || !["fa", "en"].includes(data.settings.language)) {
+          throw new Error("Invalid backup language");
+        }
+        recognized = true;
       }
+      for (const section of ["completedTasks", "studyTimes", "notes", "quizzes"]) {
+        if (!(section in data)) continue;
+        if (!isRecord(data[section])) throw new Error(`Invalid ${section}`);
+        for (const key of Object.keys(ROADMAP_CONFIG)) {
+          if (!(key in data[section])) continue;
+          const value = data[section][key];
+          if (!Array.isArray(value) && (section === "completedTasks" || !isRecord(value))) {
+            throw new Error(`Invalid ${section} for ${key}`);
+          }
+          recognized = true;
+        }
+      }
+      if (!recognized) throw new Error("No recognized backup sections");
 
-      Object.keys(quizSessionOrders).forEach(k => delete quizSessionOrders[k]);
-
+      const importedStates = {};
       Object.keys(ROADMAP_CONFIG).forEach((roadmapKey) => {
         const cfg = ROADMAP_CONFIG[roadmapKey];
         const validIds = new Set(cfg.topics.map(item => item.id));
-        const nextState = { done: [], notes: {}, studyTimes: {}, quizzes: {} };
+        const nextState = { ...states[roadmapKey] };
 
         // 1. Completed tasks
         const rawDone = data.completedTasks && data.completedTasks[roadmapKey];
@@ -201,19 +220,20 @@ window.navigateTo = function (viewId, updateHash = true) {
 
         // 2. Study times
         const rawTimes = data.studyTimes && data.studyTimes[roadmapKey];
+        if (rawTimes) nextState.studyTimes = {};
         if (Array.isArray(rawTimes)) {
           rawTimes.forEach(entry => {
             if (!entry || typeof entry !== "object") return;
             const id = Number(entry.id);
             const timeKey = entry.timeKey;
-            if (validIds.has(id) && STUDY_TIME_MINUTES[timeKey]) {
+            if (validIds.has(id) && isStudyTimeKey(timeKey)) {
               nextState.studyTimes[id] = timeKey;
             }
           });
         } else if (rawTimes && typeof rawTimes === "object") {
           Object.entries(rawTimes).forEach(([idStr, timeKey]) => {
             const id = Number(idStr);
-            if (validIds.has(id) && STUDY_TIME_MINUTES[timeKey]) {
+            if (validIds.has(id) && isStudyTimeKey(timeKey)) {
               nextState.studyTimes[id] = timeKey;
             }
           });
@@ -221,6 +241,7 @@ window.navigateTo = function (viewId, updateHash = true) {
 
         // 3. Notes
         const rawNotes = data.notes && data.notes[roadmapKey];
+        if (rawNotes) nextState.notes = {};
         if (Array.isArray(rawNotes)) {
           rawNotes.forEach(entry => {
             if (!entry || typeof entry !== "object") return;
@@ -245,9 +266,15 @@ window.navigateTo = function (viewId, updateHash = true) {
           nextState.quizzes = normalizeQuizzesMap(rawQuizzes, roadmapKey);
         }
 
+        importedStates[roadmapKey] = nextState;
+      });
+
+      // Commit only after both roadmaps have been parsed successfully.
+      Object.keys(quizSessionOrders).forEach(k => delete quizSessionOrders[k]);
+      Object.entries(importedStates).forEach(([roadmapKey, nextState]) => {
         states[roadmapKey] = nextState;
         try {
-          localStorage.setItem(cfg.storageKey, JSON.stringify(nextState));
+          localStorage.setItem(ROADMAP_CONFIG[roadmapKey].storageKey, JSON.stringify(nextState));
         } catch (e) {}
       });
 
