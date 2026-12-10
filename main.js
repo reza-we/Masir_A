@@ -115,6 +115,7 @@ window.navigateTo = function (viewId, updateHash = true) {
               attempts: qStats.attempts,
               currentIndex: qStats.entry.currentIndex,
               showSummary: qStats.entry.showSummary,
+              mistakesOnly: qStats.entry.mistakesOnly,
               answers: qStats.entry.answers,
               ...(qStats.entry.optionOrders ? { optionOrders: qStats.entry.optionOrders } : {})
             };

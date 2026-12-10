@@ -107,11 +107,19 @@ function getQuizQuestions(roadmapKey, topicId) {
       return fresh;
     }
 
-    function normalizeQuizEntry(rawEntry, totalQuestions) {
+    // Keep the original question numbers even when navigation skips correct answers.
+    function quizQuestionIndices(qs, answers, mistakesOnly) {
+      return qs.map((_, idx) => idx).filter(idx => !mistakesOnly ||
+        (answers[idx] !== undefined && answers[idx] !== qs[idx][2]));
+    }
+
+    function normalizeQuizEntry(rawEntry, qs) {
+      const totalQuestions = qs.length;
       const normalized = {
         answers: {},
         currentIndex: 0,
         showSummary: false,
+        mistakesOnly: false,
         bestScore: null,
         attempts: 0,
         optionOrders: null
@@ -131,6 +139,11 @@ function getQuizQuestions(roadmapKey, topicId) {
         normalized.currentIndex = Math.max(0, Math.min(maxQ - 1, rawEntry.currentIndex));
       }
       normalized.showSummary = Boolean(rawEntry.showSummary);
+      if (rawEntry.mistakesOnly === true && !normalized.showSummary && Object.keys(normalized.answers).length === maxQ) {
+        const missed = quizQuestionIndices(qs, normalized.answers, true);
+        normalized.mistakesOnly = missed.length > 0;
+        if (missed.length && !missed.includes(normalized.currentIndex)) normalized.currentIndex = missed[0];
+      }
       if (Number.isInteger(rawEntry.bestScore) && rawEntry.bestScore >= 0 && rawEntry.bestScore <= maxQ) {
         normalized.bestScore = rawEntry.bestScore;
       }
@@ -162,7 +175,7 @@ function getQuizQuestions(roadmapKey, topicId) {
         const id = Number(key);
         if (!validIds || !validIds.has(id)) continue;
         const qs = getQuizQuestions(roadmapKey, id);
-        const norm = normalizeQuizEntry(entry, qs.length);
+        const norm = normalizeQuizEntry(entry, qs);
         if (qs.length && hasQuizProgress(norm)) result[id] = norm;
       }
       return result;
@@ -171,7 +184,7 @@ function getQuizQuestions(roadmapKey, topicId) {
     function getTopicQuizStats(roadmapKey, topicId, rawEntry) {
       const qs = getQuizQuestions(roadmapKey, topicId);
       const total = qs.length;
-      const entry = normalizeQuizEntry(rawEntry, total);
+      const entry = normalizeQuizEntry(rawEntry, qs);
       let answeredCount = 0;
       let correctCount = 0;
       for (let i = 0; i < total; i++) {
@@ -391,7 +404,9 @@ function getQuizQuestions(roadmapKey, topicId) {
       const rawEntry = state.quizzes && state.quizzes[topic.id];
       const stats = getTopicQuizStats(activeRoadmap, topic.id, rawEntry);
       const { entry, total, answeredCount, correctCount, wrongCount, isCompleted, pct, passed, bestScore } = stats;
-      const curIdx = Math.max(0, Math.min(total - 1, entry.currentIndex));
+      const curIdx = entry.currentIndex;
+      const indices = quizQuestionIndices(qs, entry.answers, entry.mistakesOnly);
+      const position = indices.indexOf(curIdx);
       const progressPct = Math.round((answeredCount / total) * 100);
 
       const dotsHtml = qs.map((q, idx) => {
@@ -405,7 +420,8 @@ function getQuizQuestions(roadmapKey, topicId) {
           <button
             type="button"
             class="quiz-dot ${cls} ${isCurrent ? "current" : ""}"
-            onclick="quizGoTo(${topic.id}, ${idx})"
+            ${entry.mistakesOnly && !indices.includes(idx) ? "disabled" : `onclick="quizGoTo(${topic.id}, ${idx})"`}
+            ${isCurrent ? 'aria-current="step"' : ""}
             aria-label="${escapeHtml(t("quizQuestionCounter")(idx + 1, total))}"
           >${formatNum(idx + 1)}</button>
         `;
@@ -530,7 +546,7 @@ function getQuizQuestions(roadmapKey, topicId) {
           </div>
         ` : "";
 
-        const isLastQ = curIdx === total - 1;
+        const isLastQ = position === indices.length - 1;
 
         bodyHtml = `
           <div class="quiz-question-box">
@@ -557,7 +573,7 @@ function getQuizQuestions(roadmapKey, topicId) {
                 type="button"
                 class="quiz-nav-btn"
                 id="quizPrevBtn"
-                ${curIdx === 0 ? "disabled" : `onclick="quizStep(${topic.id}, -1)"`}
+                ${position === 0 ? "disabled" : `onclick="quizStep(${topic.id}, -1)"`}
               >${escapeHtml(t("quizPrev"))}</button>
             </div>
             <div class="quiz-nav-group">
@@ -597,7 +613,7 @@ function getQuizQuestions(roadmapKey, topicId) {
               <h2 class="fa-title">${escapeHtml(cardTitle)}</h2>
             </div>
             <div class="quiz-meta-bar">
-              <span class="quiz-pill">${escapeHtml(t("quizQuestionCounter")(curIdx + 1, total))}</span>
+              <span class="quiz-pill">${escapeHtml(entry.mistakesOnly ? t("quizMistakeCounter")(position + 1, indices.length) : t("quizQuestionCounter")(curIdx + 1, total))}</span>
               <span class="quiz-pill score">${escapeHtml(t("quizScorePill")(correctCount, answeredCount))}</span>
               ${answeredCount > 0 ? `
                 <button type="button" class="quiz-icon-btn danger" onclick="restartTopicQuiz(${topic.id}, false)" title="${escapeHtml(t("quizRestart"))}">

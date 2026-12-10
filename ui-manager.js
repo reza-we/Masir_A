@@ -409,7 +409,7 @@ function renderCards() {
         state.quizzes = {};
       }
       const qs = getQuizQuestions(activeRoadmap, topicId);
-      const normalized = normalizeQuizEntry(state.quizzes[topicId], qs.length);
+      const normalized = normalizeQuizEntry(state.quizzes[topicId], qs);
       if (qs.length > 0 && !normalized.optionOrders) {
         normalized.optionOrders = getOrCreateOptionOrders(activeRoadmap, topicId, normalized);
       }
@@ -440,8 +440,10 @@ function renderCards() {
 
     window.quizStep = function(topicId, delta) {
       const { entry, qs } = ensureTopicQuizState(topicId);
-      if (!qs.length) return;
-      entry.currentIndex = Math.max(0, Math.min(qs.length - 1, entry.currentIndex + delta));
+      const indices = quizQuestionIndices(qs, entry.answers, entry.mistakesOnly);
+      const next = indices[indices.indexOf(entry.currentIndex) + delta];
+      if (next === undefined) return;
+      entry.currentIndex = next;
       entry.showSummary = false;
       saveState();
       renderCards();
@@ -449,8 +451,8 @@ function renderCards() {
 
     window.quizGoTo = function(topicId, idx) {
       const { entry, qs } = ensureTopicQuizState(topicId);
-      if (!qs.length) return;
-      entry.currentIndex = Math.max(0, Math.min(qs.length - 1, idx));
+      if (!quizQuestionIndices(qs, entry.answers, entry.mistakesOnly).includes(idx)) return;
+      entry.currentIndex = idx;
       entry.showSummary = false;
       saveState();
       renderCards();
@@ -460,15 +462,19 @@ function renderCards() {
       const { entry, qs } = ensureTopicQuizState(topicId);
       if (!qs.length) return;
       entry.showSummary = Boolean(show);
+      entry.mistakesOnly = false;
+      if (!show) entry.currentIndex = 0;
       saveState();
       renderCards();
     };
 
     window.quizReviewMistakes = function(topicId) {
       const { entry, qs } = ensureTopicQuizState(topicId);
-      if (!qs.length) return;
-      const firstWrong = qs.findIndex((q, idx) => entry.answers[idx] !== undefined && entry.answers[idx] !== q[2]);
-      entry.currentIndex = firstWrong >= 0 ? firstWrong : 0;
+      if (Object.keys(entry.answers).length !== qs.length) return;
+      const missed = quizQuestionIndices(qs, entry.answers, true);
+      if (!missed.length) return;
+      entry.mistakesOnly = true;
+      entry.currentIndex = missed[0];
       entry.showSummary = false;
       saveState();
       renderCards();
@@ -498,6 +504,7 @@ function renderCards() {
         answers: {},
         currentIndex: 0,
         showSummary: false,
+        mistakesOnly: false,
         bestScore: prevBest,
         attempts: prevAttempts,
         optionOrders: freshOrders
