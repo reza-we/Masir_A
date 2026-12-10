@@ -1481,6 +1481,47 @@
       margin-bottom: 18px;
     }
 
+    /* Local guided tour: a native modal makes the preview inert. */
+    html.touring { overflow: hidden; scroll-behavior: auto; }
+    .touring body::after { content: ''; display: block; height: 70vh; }
+    .touring .view-page, .touring .view-page * { animation: none !important; transition: none !important; }
+    #productTour:not([open]), #replayTour[hidden] { display: none; }
+    #productTour {
+      position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh;
+      max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+      overflow: hidden; background: transparent; color: var(--text-primary); font: inherit;
+    }
+    #productTour::backdrop { background: transparent; }
+    .tour-spot {
+      position: absolute; pointer-events: none; border: 2px solid var(--theme-accent-soft);
+      border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(3, 6, 15, .8);
+    }
+    .tour-sheet {
+      position: absolute; inset-inline: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+      width: min(32rem, calc(100% - 24px)); max-height: 58%; overflow: auto; overscroll-behavior: contain;
+      margin-inline: auto; padding: clamp(12px, 3vw, 22px); border: 1px solid var(--theme-accent-soft);
+      border-radius: 18px; background: #111827; box-shadow: 0 12px 48px #03060f;
+    }
+    .tour-header, .tour-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tour-header { justify-content: space-between; color: var(--text-secondary); font-size: .86rem; }
+    .tour-copy { margin-block: 6px 14px; }
+    #tourCount { font-size: .82rem; color: var(--theme-accent-soft); }
+    #tourTitle { font-size: 1.28rem; margin-block: 4px; }
+    #tourHint { font-size: .95rem; line-height: 1.65; }
+    .tour-actions { margin: 0; }
+    .tour-sheet button {
+      min-height: 44px; padding: 5px 12px; font: inherit; font-size: .9rem; color: var(--text-primary);
+      background: #202c41; border: 1px solid #475569; border-radius: 9px; cursor: pointer;
+    }
+    #tourSkip { margin-inline-end: auto; }
+    #tourNext { background: var(--theme-accent-soft); color: #101826; font-weight: 700; }
+    .tour-sheet button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+    .tour-sheet button:disabled { opacity: .42; cursor: default; }
+    @media (max-height: 480px) {
+      .tour-sheet { max-height: 68%; bottom: 4px; padding: 8px 12px; }
+      .tour-copy { margin-block: 2px 6px; }
+    }
+
     /* Top-Left Global Settings Dropdown */
     .settings-widget {
       position: fixed;

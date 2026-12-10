@@ -362,6 +362,7 @@ const NET_BASIC_TOPICS = [
       fa: {
         docTitle: "نقشه راه یادگیری | شبکه و لینوکس",
         settings: "تنظیمات",
+        tourGuide: "راهنمای گام‌به‌گام",
         language: "زبان",
         homePill: "نقشه راه یادگیری",
         homeTitle: "انتخاب موضوع",
@@ -525,6 +526,7 @@ const NET_BASIC_TOPICS = [
       en: {
         docTitle: "Learning Roadmap | Networking & Linux",
         settings: "Settings",
+        tourGuide: "Guided tour",
         language: "Language",
         homePill: "Learning Roadmap",
         homeTitle: "Choose a Topic",

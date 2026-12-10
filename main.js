@@ -25,6 +25,8 @@ window.navigateTo = function (viewId, updateHash = true) {
     };
 
     window.addEventListener("hashchange", () => {
+      // Browser Back/Forward takes precedence over a temporary tour preview.
+      if (!productTourGuide.shouldApplyHashChange()) return;
       const hashView = window.location.hash.replace(/^#/, "");
       window.navigateTo(hashView || "home", false);
     });
@@ -383,3 +385,4 @@ window.navigateTo = function (viewId, updateHash = true) {
     const willRenderOnNav = initialView === "network-basic" || initialView === "linux-basic";
     window.setLanguage(currentLang, willRenderOnNav);
     window.navigateTo(initialView || "home", false);
+    productTourGuide.init();

@@ -658,20 +658,20 @@ function renderCards() {
       roadmapGrid.querySelector(`.wheel-slice[data-id="${id}"]`).focus();
     });
 
-    // Filters
+    // Update only transient UI state. Selecting a panel never writes study progress.
+    function setRoadmapPanel(filter, topicId, inlineQuizId) {
+      activeFilter = filter;
+      selectedTopicId = topicId;
+      inlineQuizTopicId = inlineQuizId;
+      filterBtns.forEach(b => b.classList.toggle("active", b.dataset.filter === filter));
+      renderCards();
+    }
+
     filterBtns.forEach(btn => {
       btn.addEventListener("click", () => {
-        const nextFilter = btn.dataset.filter;
-        filterBtns.forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        if (activeFilter !== nextFilter) {
-          selectedTopicId = null;
-          inlineQuizTopicId = null;
-        } else if (nextFilter === "quiz") {
-          inlineQuizTopicId = null;
-        }
-        activeFilter = nextFilter;
-        renderCards();
+        const next = btn.dataset.filter;
+        setRoadmapPanel(next, next === activeFilter ? selectedTopicId : null,
+          next === activeFilter && next !== "quiz" ? inlineQuizTopicId : null);
       });
     });
 
@@ -687,6 +687,7 @@ function renderCards() {
         updateProgressHUD();
         renderCards();
         showToast(t("toastReset"));
+        productTourGuide.afterReset();
       }
     });
 
