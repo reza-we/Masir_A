@@ -1,9 +1,11 @@
 // A local, read-only walkthrough of the real interface. Preview navigation never
 // updates location.hash; leaving the tour restores the reader's working panel.
 const productTourGuide = (() => {
+  const root = document.documentElement;
   const dialog = document.getElementById('productTour');
   const get = id => document.getElementById(id);
   const replay = get('replayTour');
+  const dock = dialog.querySelector('.tour-dock');
   const sheet = dialog.querySelector('.tour-sheet');
   const spot = dialog.querySelector('.tour-spot');
   const next = get('tourNext'), back = get('tourBack'), skip = get('tourSkip'), language = get('tourLanguage');
@@ -11,25 +13,29 @@ const productTourGuide = (() => {
   const copy = {
     fa: {
       back: 'قبلی', next: 'بعدی', finish: 'پایان راهنما', skip: 'رد کردن', count: (n, total) => `گام ${n} از ${total}`,
-      home: ['مسیرت را انتخاب کن', 'از صفحهٔ اصلی وارد شبکه یا لینوکس شو. پیشرفت این دو مسیر جداگانه ذخیره می‌شود. با «بعدی» مراحل را بدون تغییر پیشرفتت ببین.'],
-      level: ['از سطح پایه شروع کن', 'چک‌لیست و آزمون‌ها در سطح پایه‌اند. فعلاً سطح‌های متوسط و پیشرفته سرفصلی ندارند.'],
-      wheel: ['یک سرفصل را باز کن', 'در نمای «همه»، هر بخش دایره یک سرفصل است. روی آن بزن یا با Tab و Enter انتخابش کن تا کارت درس باز شود.'],
-      check: ['درس تمام شد؟ تیک بزن', 'با دکمهٔ کنار عنوان، سرفصل را تکمیل‌شده علامت بزن. اگر اشتباه زدی، با انتخاب دوباره تیک را بردار.'],
-      note: ['یادداشتت را همین‌جا بنویس', 'نکته یا سؤال مربوط به این درس را در کادر بنویس. وقتی ذخیره‌سازی مرورگر فعال باشد، نوشته‌ات خودکار ذخیره می‌شود.'],
-      time: ['زمان مطالعه را ثبت کن', 'مدت مطالعهٔ این درس را انتخاب کن. در نمای «زمان مطالعه» مجموع زمان‌ها را می‌بینی. انتخاب دوبارهٔ همان مدت، آن را حذف می‌کند.'],
-      quiz: ['یادگیری‌ات را بسنج', 'آزمون را از کارت همین سرفصل باز کن. بعد از هر پاسخ، توضیح آن را بخوان و در پایان، پاسخ‌های اشتباهت را مرور کن.'],
-      settings: ['پیشرفتت را همراه ببر', 'در تنظیمات، برای انتقال پیشرفت خروجی JSON بگیر و در مرورگر دیگر وارد کن. زبان برنامه و اجرای دوبارهٔ همین راهنما هم آنجاست.']
+      home: ['مسیرت را انتخاب کن', 'شبکه یا لینوکس؟ هر مسیر پیشرفت خودش را دارد. «بعدی» فقط پیش‌نمایش را عوض می‌کند.'],
+      level: ['از سطح پایه شروع کن', 'برای دیدن چک‌لیست درس‌ها و آزمون‌ها، سطح «پایه» را باز کن.'],
+      wheel: ['یک سرفصل را باز کن', 'هر برش یک درس است. روی آن بزن یا با Tab و Enter کارت درس را باز کن.'],
+      check: ['درس تمام شد؟ تیک بزن', 'دکمهٔ کنار عنوان را بزن تا درس تکمیل شود. با یک بار دیگر، تیک برداشته می‌شود.'],
+      search: ['در گوگل جست‌وجو کن', 'ذره‌بین، عنوان انگلیسی همین درس را در یک زبانهٔ جدید در گوگل جست‌وجو می‌کند.'],
+      copyTopic: ['از هوش مصنوعی بپرس', 'عنوان انگلیسی درس را کپی کن، در چت هوش مصنوعی بچسبان و بپرس: «با یک مثال توضیحش می‌دهی؟»'],
+      note: ['یک یادداشت بنویس', 'نکته یا سؤالت را اینجا بنویس. اگر ذخیره‌سازی مرورگر فعال باشد، خودکار ذخیره می‌شود.'],
+      time: ['زمان مطالعه را ثبت کن', 'مدت مطالعه را انتخاب کن؛ جمع آن را در «زمان مطالعه» ببین. برای حذف، همان مدت را دوباره بزن.'],
+      quiz: ['یادگیری‌ات را بسنج', 'آزمون همین درس را باز کن. بعد از هر پاسخ، توضیح را بخوان و در پایان اشتباه‌هایت را مرور کن.'],
+      settings: ['پیشرفتت را همراه ببر', 'برای انتقال پیشرفت، از تنظیمات خروجی JSON بگیر. تغییر زبان و مرور دوبارهٔ راهنما هم همین‌جاست.']
     },
     en: {
       back: 'Back', next: 'Next', finish: 'Finish tour', skip: 'Skip tour', count: (n, total) => `Step ${n} of ${total}`,
-      home: ['Choose a learning path', 'Open Networking or Linux from the home page. Each path keeps its own progress. Choose Next to look around without changing your work.'],
-      level: ['Start with Basic', 'Open the Basic level for the interactive checklist and quizzes. Intermediate and Advanced do not have topics yet.'],
-      wheel: ['Open a topic', 'In the All view, each slice of the wheel is a topic. Tap one, or focus it with Tab and press Enter, to open its lesson card.'],
-      check: ['Mark a lesson complete', 'Use the check beside the title when you finish the lesson. Select it again to undo the check.'],
-      note: ['Keep a note with the lesson', 'Write a takeaway or a question here. Your note is saved as you type when browser storage is available.'],
-      time: ['Record study time', 'Choose how long you studied this topic. Open Study Time to see the total. Select the same duration again to remove it.'],
-      quiz: ['Test what you learned', 'Open the quiz on this topic card. Read the explanation after each answer, then review your mistakes at the end.'],
-      settings: ['Take your progress with you', 'In Settings, export a JSON backup and import it in another browser. You can also change the language or replay this tour here.']
+      home: ['Choose a learning path', 'Networking and Linux keep separate progress. Choose Next to preview without changing your work.'],
+      level: ['Start with Basic', 'Open Basic for the lesson checklist and quizzes.'],
+      wheel: ['Open a topic', 'Each slice is a lesson. Tap one, or use Tab and Enter to open its card.'],
+      check: ['Mark a lesson complete', 'Tap the check beside the title when you finish. Tap again to undo.'],
+      search: ['Search on Google', 'The magnifying glass opens a Google search for this lesson’s English title in a new tab.'],
+      copyTopic: ['Ask an AI assistant', 'Copy the English title, paste it into your AI chat and ask, “Can you explain this with an example?”'],
+      note: ['Keep a lesson note', 'Write a takeaway or question here. It saves as you type if browser storage is available.'],
+      time: ['Record study time', 'Choose a duration. See your total in Study Time, or tap the duration again to remove it.'],
+      quiz: ['Test what you learned', 'Open the lesson quiz. Read the explanation after each answer and review mistakes at the end.'],
+      settings: ['Take your progress with you', 'Export a JSON backup in Settings. You can also change the language or replay this tour here.']
     }
   };
   let session = null, target = null, frame = 0;
@@ -55,19 +61,25 @@ const productTourGuide = (() => {
   }
   function layout() {
     if (!session || !target || !target.isConnected) return;
-    const edge = 6, bottom = sheet.getBoundingClientRect().top - 12;
+    const pad = 4, gap = 12, bounds = dock.getBoundingClientRect(), panel = sheet.getBoundingClientRect();
+    // CSS gives the guide its own narrow column on short landscape screens.
+    const beside = bounds.width < dialog.clientWidth / 2;
+    const top = bounds.top + pad, bottom = bounds.bottom - pad - (beside ? 0 : panel.height + gap + pad);
+    if (target.matches('.wheel-svg')) root.style.setProperty('--tour-wheel-limit', `${Math.max(1, bottom - top)}px`);
     let r = target.getBoundingClientRect();
     if (target.id !== 'settingsTrigger') {
-      const dy = Math.round((r.top + r.bottom - bottom) / 2);
+      const dy = Math.round((r.top + r.bottom - top - bottom) / 2);
       if (Math.abs(dy) > 1) window.scrollBy({ top: dy, behavior: 'instant' });
       r = target.getBoundingClientRect();
     }
-    // Keep oversized targets (e.g. a wheel on a landscape phone) in the
-    // preview area rather than extending the highlight through the controls.
-    const x = Math.max(edge, r.left - edge), y = Math.max(edge, r.top - edge);
-    const w = Math.min(dialog.clientWidth - edge, r.right + edge) - x;
-    const h = Math.min(bottom, r.bottom + edge) - y;
-    Object.assign(spot.style, {left: `${x}px`, top: `${y}px`, width: `${Math.max(0,w)}px`, height: `${Math.max(0,h)}px`});
+    const clamp = (value, limit) => Math.max(0, Math.min(value, limit));
+    const x = clamp(r.left - pad, dialog.clientWidth), y = clamp(r.top - pad, dialog.clientHeight);
+    const w = clamp(r.right + pad - x, dialog.clientWidth - x), h = clamp(r.bottom + pad - y, dialog.clientHeight - y);
+    Object.assign(spot.style, {left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`});
+    const left = clamp((r.left + r.right - panel.width) / 2 - bounds.left, bounds.width - panel.width);
+    const desiredY = beside ? (r.top + r.bottom - panel.height) / 2 : r.bottom + pad + gap;
+    const sheetTop = clamp(desiredY - bounds.top, bounds.height - panel.height);
+    Object.assign(sheet.style, {left: `${left}px`, top: `${sheetTop}px`});
   }
 
   function render() {
@@ -80,9 +92,11 @@ const productTourGuide = (() => {
     }
     const selectors = {
       home: '#view-home .select-card', level: s.levelView === s.parent ? '.view-page.active .select-card' : '.view-page.active .level-tab-btn',
-      wheel: '#roadmapGrid .wheel-svg', check: '#roadmapGrid .check-btn', note: '#roadmapGrid textarea',
+      wheel: '#roadmapGrid .wheel-svg', check: '#roadmapGrid .check-btn', search: '#roadmapGrid a[data-tour="search"]',
+      copyTopic: '#roadmapGrid button[data-tour="copy"]', note: '#roadmapGrid textarea',
       time: '#roadmapGrid .study-time-options', quiz: '#roadmapGrid .topic-quiz-btn', settings: '#settingsTrigger'
     };
+    root.dataset.tourStep = step;
     target = document.querySelector(selectors[step]);
     observer?.disconnect(); observer?.observe(sheet);
     if (target) observer?.observe(target);
@@ -103,7 +117,7 @@ const productTourGuide = (() => {
     const viewId = document.querySelector('.view-page.active').id.slice(5);
     const origin = viewId === 'network-basic' ? activeRoadmap : viewId;
     const parent = origin.startsWith('linux') ? 'linux' : 'network';
-    const steps = ['wheel', 'check', 'note', 'time', 'quiz', 'settings'];
+    const steps = ['wheel', 'check', 'search', 'copyTopic', 'note', 'time', 'quiz', 'settings'];
     if (!origin.endsWith('-basic')) steps.unshift('level');
     if (origin === 'home') steps.unshift('home');
     session = { origin, view: origin, parent, basic: `${parent}-basic`, levelView: origin === 'home' ? parent : origin,
@@ -111,9 +125,10 @@ const productTourGuide = (() => {
       closedNote: Boolean(document.querySelector('.note-drawer:not(.open)')), scroll: window.scrollY,
       focus: document.activeElement, hash: location.hash, steps, index: 0 };
     closeSettingsMenu();
-    document.documentElement.classList.add('touring');
+    root.classList.add('touring');
     dialog.showModal();
     window.addEventListener('resize', scheduleLayout);
+    window.visualViewport?.addEventListener('resize', scheduleLayout);
     render(); next.focus({preventScroll:true});
   }
   function finish() {
@@ -121,8 +136,10 @@ const productTourGuide = (() => {
     const s = session; session = null; target = null;
     cancelAnimationFrame(frame); frame = 0; observer?.disconnect();
     window.removeEventListener('resize', scheduleLayout);
+    window.visualViewport?.removeEventListener('resize', scheduleLayout);
     remember(true);
-    dialog.close(); document.documentElement.classList.remove('touring');
+    dialog.close(); root.classList.remove('touring');
+    delete root.dataset.tourStep; root.style.removeProperty('--tour-wheel-limit');
     if (activeRoadmap !== s.roadmap) setActiveRoadmap(s.roadmap);
     window.navigateTo(s.origin, false);
     setRoadmapPanel(s.filter, s.topic, s.inline);

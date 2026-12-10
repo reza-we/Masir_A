@@ -362,6 +362,7 @@ const NET_BASIC_TOPICS = [
       fa: {
         docTitle: "نقشه راه یادگیری | شبکه و لینوکس",
         settings: "تنظیمات",
+        tourBadge: "راهنما",
         tourGuide: "راهنمای گام‌به‌گام",
         language: "زبان",
         homePill: "نقشه راه یادگیری",
@@ -445,7 +446,7 @@ const NET_BASIC_TOPICS = [
         emptyTimeFilter: "هنوز برای هیچ سرفصلی زمان مطالعه انتخاب نشده است.",
         markUndone: "علامت‌گذاری به‌عنوان انجام‌نشده",
         markDone: "تکمیل این مبحث",
-        copyTitle: "کپی عبارت انگلیسی برای سرچ",
+        copyTitle: "کپی عنوان انگلیسی درس برای پرسیدن از هوش مصنوعی یا جست‌وجو",
         searchTitle: "جستجو مستقیم در گوگل",
         notePlaceholder: "یادداشت شخصی، لینک آموزش یا دستورات مهم این مبحث را اینجا بنویس...",
         statusDone: "● تکمیل شد",
@@ -526,6 +527,7 @@ const NET_BASIC_TOPICS = [
       en: {
         docTitle: "Learning Roadmap | Networking & Linux",
         settings: "Settings",
+        tourBadge: "Guide",
         tourGuide: "Guided tour",
         language: "Language",
         homePill: "Learning Roadmap",
@@ -609,7 +611,7 @@ const NET_BASIC_TOPICS = [
         emptyTimeFilter: "No study time has been recorded for any topic yet.",
         markUndone: "Mark as incomplete",
         markDone: "Mark as completed",
-        copyTitle: "Copy topic title",
+        copyTitle: "Copy the English title for an AI chat or search",
         searchTitle: "Search on Google",
         notePlaceholder: "Write personal notes, study links, or key commands for this topic...",
         statusDone: "● Completed",

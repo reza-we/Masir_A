@@ -211,7 +211,8 @@ function renderCards() {
         const enActionsHtml = `
                 <div class="en-actions">
                   <button
-                    class="mini-action"
+                    class="mini-action" type="button" data-tour="copy"
+                    aria-label="${escapeHtml(t("copyTitle"))}"
                     data-topic="${escapeHtml(topic.enTopic)}"
                     onclick="copyTopic(this.dataset.topic)"
                     title="${escapeHtml(t("copyTitle"))}"
@@ -222,7 +223,8 @@ function renderCards() {
                     </svg>
                   </button>
                   <a
-                    class="mini-action"
+                    class="mini-action" data-tour="search"
+                    aria-label="${escapeHtml(t("searchTitle"))}"
                     href="${googleUrl}"
                     target="_blank"
                     rel="noopener noreferrer"
